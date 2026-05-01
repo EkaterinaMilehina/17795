@@ -1,6 +1,7 @@
 import { WebSocketServer, WebSocket } from 'ws';
 import type { IncomingMessage } from 'node:http';
 import { parseFilterQuery } from '@introductory-assignment/common';
+import { matchesFilter } from '@introductory-assignment/common';
 import type { FilterNode } from '@introductory-assignment/common';
 import type { LogEvent } from '@introductory-assignment/common';
 import { createLogsClient } from './clients/createLogsClient';
@@ -27,9 +28,24 @@ export function attachWebSocketServer(server: import('node:http').Server): {
     const clients = new Map<WebSocket, ClientState>();
 
     function sendRecords(records: LogEvent[]): void {
-        for (const [client] of clients) {
+        for (const [client, clientState] of clients) {
             if (client.readyState !== WebSocket.OPEN) continue;
-            client.send(JSON.stringify(records));
+
+            const filteredRecords =
+                clientState.filter === null
+                    ? records
+                    : records.filter((record) =>
+                          matchesFilter(
+                              record as unknown as Record<string, unknown>,
+                              clientState.filter,
+                          ),
+                      );
+
+            if (filteredRecords.length === 0) {
+                continue;
+            }
+
+            client.send(JSON.stringify(filteredRecords));
         }
     }
 
@@ -49,19 +65,26 @@ export function attachWebSocketServer(server: import('node:http').Server): {
 
     wss.on('connection', (ws: WebSocket, req: IncomingMessage) => {
         const address = req.socket.remoteAddress;
+        let filterAst: FilterNode | null = null;
 
         try {
             const url = new URL(req.url ?? '', `http://${req.headers.host}`);
             const filterParam = url.searchParams.get('filter') ?? '';
+            const parsedFilter = parseFilterQuery(filterParam);
 
-            parseFilterQuery(filterParam);
+            if (!parsedFilter.success) {
+                ws.close(1008, truncateToBytes(parsedFilter.error, 123));
+                return;
+            }
+
+            filterAst = parsedFilter.ast;
         } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
             ws.close(1008, truncateToBytes(message, 123));
             return;
         }
 
-        clients.set(ws, { filter: null });
+        clients.set(ws, { filter: filterAst });
         logger.info({ address, clients: clients.size }, '+ Клиент подключился');
 
         poller.start();
