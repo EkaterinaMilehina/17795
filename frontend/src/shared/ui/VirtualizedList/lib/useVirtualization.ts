@@ -64,16 +64,37 @@ export function useVirtualization<T extends { id: string }>({
         [getItemHeight]
     );
 
-    // TODO: Реализовать функцию calculateVisibleRange
-    // Вычисляет диапазон видимых элементов на основе текущей позиции прокрутки,
-    // высоты контейнера и динамических высот элементов.
-    // Возвращает индексы начального и конечного элементов с учетом overscan
-    // для оптимизации рендеринга виртуализированного списка
     const calculateVisibleRange = useCallback((): VisibleRange => {
-        // Ваша реализация здесь
-        return { start: 0, end: Math.min(10, items.length) };
+        if (items.length === 0) {
+            return { start: 0, end: 0 };
+        }
 
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        const container = scrollContainerRef.current;
+        if (!container) {
+            return { start: 0, end: Math.min(10, items.length) };
+        }
+
+        const scrollTop = Math.max(0, container.scrollTop);
+        const viewportHeight = Math.max(container.clientHeight, itemHeight);
+        const viewportBottom = scrollTop + viewportHeight;
+
+        let startIndex = 0;
+        while (
+            startIndex < items.length &&
+            getItemOffset(startIndex) + getItemHeight(startIndex) <= scrollTop
+        ) {
+            startIndex++;
+        }
+
+        let endIndex = startIndex;
+        while (endIndex < items.length && getItemOffset(endIndex) < viewportBottom) {
+            endIndex++;
+        }
+
+        const start = Math.max(0, startIndex - overscan);
+        const end = Math.min(items.length, Math.max(endIndex, start + 1) + overscan);
+
+        return { start, end };
     }, [items.length, overscan, scrollContainerRef, getItemHeight, getItemOffset]);
 
     // Обработчик прокрутки
