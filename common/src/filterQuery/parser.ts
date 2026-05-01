@@ -35,12 +35,24 @@ class Parser {
     }
 
     parse(): FilterNode {
-        const node = this.parseAndExpr();
+        const node = this.parseOrExpr();
         if (this.current().type !== 'EOF') {
             const token = this.current();
             throw new Error(`Неожиданный токен '${token.value}' на позиции ${token.position}`);
         }
         return node;
+    }
+
+    private parseOrExpr(): FilterNode {
+        let left = this.parseAndExpr();
+
+        while (this.current().type === 'OR') {
+            this.advance();
+            const right = this.parseAndExpr();
+            left = { type: 'or', left, right };
+        }
+
+        return left;
     }
 
     private parseAndExpr(): FilterNode {
@@ -58,7 +70,7 @@ class Parser {
     private parsePrimary(): FilterNode {
         if (this.current().type === 'LPAREN') {
             this.advance();
-            const expr = this.parseAndExpr();
+            const expr = this.parseOrExpr();
             this.expect('RPAREN');
             return expr;
         }
@@ -84,7 +96,14 @@ class Parser {
     }
 
     private parseFieldPath(): string[] {
-        return [this.expect('IDENTIFIER').value];
+        const fieldPath = [this.expect('IDENTIFIER').value];
+
+        while (this.current().type === 'DOT') {
+            this.advance();
+            fieldPath.push(this.expect('IDENTIFIER').value);
+        }
+
+        return fieldPath;
     }
 
     private parseValue(): string | number {

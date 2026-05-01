@@ -1,7 +1,20 @@
 import type { FilterNode } from './types';
 
 function resolveFieldPath(obj: Record<string, unknown>, path: string[]): unknown {
-    return obj[path[0]];
+    if (path.length === 0) {
+        return undefined;
+    }
+
+    let current: unknown = obj;
+    for (const segment of path) {
+        if (typeof current !== 'object' || current === null || !(segment in current)) {
+            return undefined;
+        }
+
+        current = (current as Record<string, unknown>)[segment];
+    }
+
+    return current;
 }
 
 function compareValues(

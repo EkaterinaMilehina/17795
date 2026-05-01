@@ -22,59 +22,74 @@ export function tokenize(input: string): Token[] {
 
     while (pos < input.length) {
         // Пропуск пробелов
-        if (/\s/.test(input[pos])) {
+        const currentChar = input[pos];
+        if (currentChar === undefined) {
+            break;
+        }
+
+        if (/\s/.test(currentChar)) {
             pos++;
             continue;
         }
 
         // Скобки
-        if (input[pos] === '(') {
+        if (currentChar === '(') {
             tokens.push({ type: 'LPAREN', value: '(', position: pos });
             pos++;
             continue;
         }
-        if (input[pos] === ')') {
+        if (currentChar === ')') {
             tokens.push({ type: 'RPAREN', value: ')', position: pos });
             pos++;
             continue;
         }
 
         // Точка
-        if (input[pos] === '.') {
+        if (currentChar === '.') {
             tokens.push({ type: 'DOT', value: '.', position: pos });
             pos++;
             continue;
         }
 
         // Операторы
-        if (input[pos] === '!' && input[pos + 1] === '=') {
+        if (currentChar === '!' && input[pos + 1] === '=') {
             tokens.push({ type: 'OPERATOR', value: '!=', position: pos });
             pos += 2;
             continue;
         }
-        if (input[pos] === '=') {
+        if (currentChar === '=') {
             tokens.push({ type: 'OPERATOR', value: '=', position: pos });
             pos++;
             continue;
         }
-        if (input[pos] === '>') {
+        if (currentChar === '>' && input[pos + 1] === '=') {
+            tokens.push({ type: 'OPERATOR', value: '>=', position: pos });
+            pos += 2;
+            continue;
+        }
+        if (currentChar === '>') {
             tokens.push({ type: 'OPERATOR', value: '>', position: pos });
             pos++;
             continue;
         }
-        if (input[pos] === '<') {
+        if (currentChar === '<' && input[pos + 1] === '=') {
+            tokens.push({ type: 'OPERATOR', value: '<=', position: pos });
+            pos += 2;
+            continue;
+        }
+        if (currentChar === '<') {
             tokens.push({ type: 'OPERATOR', value: '<', position: pos });
             pos++;
             continue;
         }
 
         // Строковый литерал
-        if (input[pos] === '"') {
+        if (currentChar === '"') {
             const start = pos;
             pos++; // пропуск открывающей кавычки
             let str = '';
             while (pos < input.length && input[pos] !== '"') {
-                str += input[pos];
+                str += input[pos] ?? '';
                 pos++;
             }
             if (pos >= input.length) {
@@ -86,23 +101,23 @@ export function tokenize(input: string): Token[] {
         }
 
         // Число
-        if (/[0-9]/.test(input[pos])) {
+        if (/[0-9]/.test(currentChar)) {
             const start = pos;
             let num = '';
-            while (pos < input.length && /[0-9]/.test(input[pos])) {
-                num += input[pos];
+            while (pos < input.length && /[0-9]/.test(input[pos] ?? '')) {
+                num += input[pos] ?? '';
                 pos++;
             }
             if (
                 pos < input.length &&
                 input[pos] === '.' &&
                 pos + 1 < input.length &&
-                /[0-9]/.test(input[pos + 1])
+                /[0-9]/.test(input[pos + 1] ?? '')
             ) {
                 num += '.';
                 pos++;
-                while (pos < input.length && /[0-9]/.test(input[pos])) {
-                    num += input[pos];
+                while (pos < input.length && /[0-9]/.test(input[pos] ?? '')) {
+                    num += input[pos] ?? '';
                     pos++;
                 }
             }
@@ -111,11 +126,11 @@ export function tokenize(input: string): Token[] {
         }
 
         // Идентификатор или ключевое слово
-        if (/[a-zA-Z_]/.test(input[pos])) {
+        if (/[a-zA-Z_]/.test(currentChar)) {
             const start = pos;
             let id = '';
-            while (pos < input.length && /[a-zA-Z0-9_]/.test(input[pos])) {
-                id += input[pos];
+            while (pos < input.length && /[a-zA-Z0-9_]/.test(input[pos] ?? '')) {
+                id += input[pos] ?? '';
                 pos++;
             }
             if (id === 'AND' || id === 'and') {
@@ -128,7 +143,7 @@ export function tokenize(input: string): Token[] {
             continue;
         }
 
-        throw new Error(`Неожиданный символ '${input[pos]}' на позиции ${pos}`);
+        throw new Error(`Неожиданный символ '${currentChar}' на позиции ${pos}`);
     }
 
     tokens.push({ type: 'EOF', value: '', position: pos });
