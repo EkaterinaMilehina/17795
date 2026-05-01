@@ -3,8 +3,8 @@ import type { LogEvent } from '@introductory-assignment/common';
 
 interface UseWebSocketOptions {
     url: string;
-    onMessage?: (events) => void;
-    onError?: (error) => void;
+    onMessage?: (events: LogEvent[]) => void;
+    onError?: (error: Event) => void;
     onOpen?: () => void;
     onClose?: () => void;
 }
