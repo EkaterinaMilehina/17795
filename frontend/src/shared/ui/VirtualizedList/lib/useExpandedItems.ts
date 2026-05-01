@@ -15,19 +15,25 @@ interface UseExpandedItemsReturn {
  */
 export function useExpandedItems({
     externalExpandedItems,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     onToggleExpand,
 }: UseExpandedItemsProps): UseExpandedItemsReturn {
-    const [internalExpandedItems, _] = useState<Record<string, boolean>>({});
+    const [internalExpandedItems, setInternalExpandedItems] = useState<Record<string, boolean>>({});
     const expandedItems = externalExpandedItems || internalExpandedItems;
 
-    // TODO: Реализовать переключение раскрытия элемента
-    // Проверить, управляется ли состояние извне (есть ли onToggleExpand)
-    // Если да - делегировать управление родителю
-    // Если нет - самостоятельно переключить состояние элемента в локальном хранилище
-    const toggleExpand = useCallback((_: string): void => {
-        // Ваша реализация здесь
-    }, []);
+    const toggleExpand = useCallback(
+        (itemId: string): void => {
+            if (onToggleExpand) {
+                onToggleExpand(itemId);
+                return;
+            }
+
+            setInternalExpandedItems((prev) => ({
+                ...prev,
+                [itemId]: !prev[itemId],
+            }));
+        },
+        [onToggleExpand],
+    );
 
     return {
         expandedItems,
