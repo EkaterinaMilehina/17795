@@ -16,14 +16,19 @@ module.exports = {
             {
                 test: /\.tsx?$/,
                 exclude: /node_modules/,
-                use: {
-                    loader: 'ts-loader',
-                    options: {
-                        // Отключаем typecheck в webpack, чтобы сборка не падала из-за TS-ошибок.
-                        // Проверка типов остаётся в отдельной команде npm run typecheck.
-                        transpileOnly: true,
+                use: [
+                    {
+                        loader: 'babel-loader',
                     },
-                },
+                    {
+                        loader: 'ts-loader',
+                        options: {
+                            // Отключаем typecheck в webpack, чтобы сборка не падала из-за TS-ошибок.
+                            // Проверка типов остаётся в отдельной команде npm run typecheck.
+                            transpileOnly: true,
+                        },
+                    },
+                ],
             },
             {
                 test: /\.module\.css$/,
